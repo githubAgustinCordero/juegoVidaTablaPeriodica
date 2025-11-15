@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Caos y Orden - Eficiente</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --canvas-bg-color: rgba(0, 0, 0, 0);
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            flex-direction: column;
+            background-color: #1a1a1a;
+            color: #eee;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        .main-layout {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 32px;
+            width: 100%;
+            margin-top: 24px;
+        }
+        #canvas {
+            border: #504e52 dashed 5px;
+            outline: none;
+            background-color: var(--canvas-bg-color);
+            display: block;
+            width: 100vw;
+            height: 100vw;
+            max-width: 600px;
+            max-height: 600px;
+            min-width: 220px;
+            min-height: 220px;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+        .controls-container {
+            margin-top: 0;
+            padding: 15px;
+            background-color: #222;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            min-width: 180px;
+            max-width: 320px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .controls-container label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .controls-container input[type="range"] {
+            width: 100%;
+        }
+        .param-group {
+            margin-bottom: 12px;
+        }
+        .dedication-message {
+            margin-top: 18px;
+            font-size: 1.05em;
+            color: #64ffda;
+            opacity: 0.85;
+            font-family: 'Poppins', 'sans-serif';
+            letter-spacing: 0.03em;
+            text-align: center;
+            user-select: none;
+            width: 100%;
+            display: block;
+        }
+        .centered-title {
+            width: 100%;
+            text-align: center;
+            margin-top: 32px;
+            margin-bottom: 0;
+        }
+        @media (max-width: 900px) {
+            .main-layout {
+                flex-direction: column;
+                align-items: center;
+                gap: 12px;
+            }
+            #canvas {
+                width: 95vw;
+                height: 95vw;
+                max-width: 98vw;
+                max-height: 60vh;
+                min-width: 160px;
+                min-height: 160px;
+            }
+            .controls-container {
+                min-width: 0;
+                max-width: 98vw;
+                width: 98vw;
+                margin-top: 10px;
+            }
+        }
+        @media (max-width: 600px) {
+            .main-layout {
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+            }
+            #canvas {
+                width: 98vw;
+                height: 60vw;
+                max-width: 98vw;
+                max-height: 60vw;
+                min-width: 120px;
+                min-height: 120px;
+            }
+            .controls-container {
+                min-width: 0;
+                max-width: 98vw;
+                width: 98vw;
+                margin-top: 8px;
+                padding: 8px;
+            }
+            .dedication-message {
+                font-size: 0.95em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1 class="centered-title">Tabla Periodica</h1>
+    <!-- Mensaje de dedicatoria especial -->
+    <div class="dedication-message">
+        <!--
+            Para mi hijo, con amor. Si alguna vez ves esto, quiero que sepas que siempre pensé en ti.<br>
+            Papá.
+        -->
+        <span style="font-size:1.1em;">Para mi hijo, con amor.<br>Si alguna vez ves esto, este universo de caos y orden lo hice pensando en ti.<br><span style="font-size:0.95em;opacity:0.7;">— Papá</span></span>
+    </div>
+    <div class="main-layout">
+        <canvas id="canvas" tabindex="1" width="600" height="600"></canvas>
+        <div class="controls-container">
+            <div class="param-group">
+                <label for="numParticlesSlider">Partículas por color:</label>
+                <input type="range" id="numParticlesSlider" min="10" max="1000" value="10">
+                <span id="numParticlesValue">10</span>
+            </div>
+            <div class="param-group">
+                <label for="timeScaleSlider">Escala de tiempo:</label>
+                <input type="range" id="timeScaleSlider" min="0.01" max="5" step="0.01" value="0.1">
+                <span id="timeScaleValue">0.1</span>
+            </div>
+            <div class="param-group">
+                <label for="viscositySlider">Viscosidad:</label>
+                <input type="range" id="viscositySlider" min="0.1" max="2" step="0.01" value="0.7">
+                <span id="viscosityValue">0.7</span>
+            </div>
+            <div class="param-group">
+                <label for="wallRepelSlider">Repulsión de paredes:</label>
+                <input type="range" id="wallRepelSlider" min="0" max="200" step="1" value="40">
+                <span id="wallRepelValue">40</span>
+            </div>
+            <div class="param-group">
+                <label for="wallStrengthSlider">Fuerza de repulsión de paredes:</label>
+                <input type="range" id="wallStrengthSlider" min="0" max="1" step="0.01" value="0.1">
+                <span id="wallStrengthValue">0.1</span>
+            </div>
+            <div class="param-group">
+                <label for="radiusSlider">Radio de partícula:</label>
+                <input type="range" id="radiusSlider" min="0.5" max="10" step="0.1" value="1">
+                <span id="radiusValue">1</span>
+            </div>
+            <div class="param-group">
+                <label for="numColorsSlider">Número de colores:</label>
+                <input type="range" id="numColorsSlider" min="2" max="118" step="1" value="118">
+                <span id="numColorsValue">118</span>
+            </div>
+            <div class="param-group">
+                <label for="interactionRadiusSlider">Radio de interacción:</label>
+                <input type="range" id="interactionRadiusSlider" min="20" max="200" step="1" value="80">
+                <span id="interactionRadiusValue">80</span>
+            </div>
+            <button id="resetButton" style="margin-top: 10px;">Reiniciar</button>
+        </div>
+    </div>
+
+    <script>
+        // Añade el número atómico a cada elemento
+        const periodicElements = [
+            { symbol: "H", name: "Hidrógeno", color: "#e6e6e6", number: 1 },
+            { symbol: "He", name: "Helio", color: "#ffd700", number: 2 },
+            { symbol: "Li", name: "Litio", color: "#cc80ff", number: 3 },
+            { symbol: "Be", name: "Berilio", color: "#c2ff00", number: 4 },
+            { symbol: "B", name: "Boro", color: "#ffb5b5", number: 5 },
+            { symbol: "C", name: "Carbono", color: "#909090", number: 6 },
+            { symbol: "N", name: "Nitrógeno", color: "#3050f8", number: 7 },
+            { symbol: "O", name: "Oxígeno", color: "#ff0d0d", number: 8 },
+            { symbol: "F", name: "Flúor", color: "#90e050", number: 9 },
+            { symbol: "Ne", name: "Neón", color: "#b3e3f5", number: 10 },
+            { symbol: "Na", name: "Sodio", color: "#ab5cf2", number: 11 },
+            { symbol: "Mg", name: "Magnesio", color: "#8aff00", number: 12 },
+            { symbol: "Al", name: "Aluminio", color: "#bfa6a6", number: 13 },
+            { symbol: "Si", name: "Silicio", color: "#f0c8a0", number: 14 },
+            { symbol: "P", name: "Fósforo", color: "#ff8000", number: 15 },
+            { symbol: "S", name: "Azufre", color: "#ffff30", number: 16 },
+            { symbol: "Cl", name: "Cloro", color: "#1ff01f", number: 17 },
+            { symbol: "Ar", name: "Argón", color: "#80d1e3", number: 18 },
+            { symbol: "K", name: "Potasio", color: "#8f40d4", number: 19 },
+            { symbol: "Ca", name: "Calcio", color: "#3dff00", number: 20 },
+            { symbol: "Sc", name: "Escandio", color: "#e6e6e6", number: 21 },
+            { symbol: "Ti", name: "Titanio", color: "#bfc2c7", number: 22 },
+            { symbol: "V", name: "Vanadio", color: "#a6a6ab", number: 23 },
+            { symbol: "Cr", name: "Cromo", color: "#8a99c7", number: 24 },
+            { symbol: "Mn", name: "Manganeso", color: "#9c7ac7", number: 25 },
+            { symbol: "Fe", name: "Hierro", color: "#e06633", number: 26 },
+            { symbol: "Co", name: "Cobalto", color: "#f090a0", number: 27 },
+            { symbol: "Ni", name: "Níquel", color: "#50d050", number: 28 },
+            { symbol: "Cu", name: "Cobre", color: "#c88033", number: 29 },
+            { symbol: "Zn", name: "Zinc", color: "#7d80b0", number: 30 },
+            { symbol: "Ga", name: "Galio", color: "#c28f8f", number: 31 },
+            { symbol: "Ge", name: "Germanio", color: "#668f8f", number: 32 },
+            { symbol: "As", name: "Arsénico", color: "#bd80e3", number: 33 },
+            { symbol: "Se", name: "Selenio", color: "#ffa100", number: 34 },
+            { symbol: "Br", name: "Bromo", color: "#a62929", number: 35 },
+            { symbol: "Kr", name: "Kriptón", color: "#5cb8d1", number: 36 },
+            { symbol: "Rb", name: "Rubidio", color: "#702eb0", number: 37 },
+            { symbol: "Sr", name: "Estroncio", color: "#00ff00", number: 38 },
+            { symbol: "Y", name: "Itrio", color: "#94ffff", number: 39 },
+            { symbol: "Zr", name: "Circonio", color: "#94e0e0", number: 40 },
+            { symbol: "Nb", name: "Niobio", color: "#73c2c9", number: 41 },
+            { symbol: "Mo", name: "Molibdeno", color: "#54b5b5", number: 42 },
+            { symbol: "Tc", name: "Tecnecio", color: "#3b9e9e", number: 43 },
+            { symbol: "Ru", name: "Rutenio", color: "#248f8f", number: 44 },
+            { symbol: "Rh", name: "Rodio", color: "#0a7d8c", number: 45 },
+            { symbol: "Pd", name: "Paladio", color: "#006985", number: 46 },
+            { symbol: "Ag", name: "Plata", color: "#c0c0c0", number: 47 },
+            { symbol: "Cd", name: "Cadmio", color: "#ffd98f", number: 48 },
+            { symbol: "In", name: "Indio", color: "#a67573", number: 49 },
+            { symbol: "Sn", name: "Estaño", color: "#668080", number: 50 },
+            { symbol: "Sb", name: "Antimonio", color: "#9e63b5", number: 51 },
+            { symbol: "Te", name: "Telurio", color: "#d47a00", number: 52 },
+            { symbol: "I", name: "Yodo", color: "#940094", number: 53 },
+            { symbol: "Xe", name: "Xenón", color: "#429eb0", number: 54 },
+            { symbol: "Cs", name: "Cesio", color: "#57178f", number: 55 },
+            { symbol: "Ba", name: "Bario", color: "#00c900", number: 56 },
+            { symbol: "La", name: "Lantano", color: "#70d4ff", number: 57 },
+            { symbol: "Ce", name: "Cerio", color: "#ffffc7", number: 58 },
+            { symbol: "Pr", name: "Praseodimio", color: "#d9ffc7", number: 59 },
+            { symbol: "Nd", name: "Neodimio", color: "#c7ffc7", number: 60 },
+            { symbol: "Pm", name: "Prometio", color: "#a3ffc7", number: 61 },
+            { symbol: "Sm", name: "Samario", color: "#8fffc7", number: 62 },
+            { symbol: "Eu", name: "Europio", color: "#61ffc7", number: 63 },
+            { symbol: "Gd", name: "Gadolinio", color: "#45ffc7", number: 64 },
+            { symbol: "Tb", name: "Terbio", color: "#30ffc7", number: 65 },
+            { symbol: "Dy", name: "Disprosio", color: "#1fffc7", number: 66 },
+            { symbol: "Ho", name: "Holmio", color: "#00ff9c", number: 67 },
+            { symbol: "Er", name: "Erbio", color: "#00e675", number: 68 },
+            { symbol: "Tm", name: "Tulio", color: "#00d452", number: 69 },
+            { symbol: "Yb", name: "Iterbio", color: "#00bf38", number: 70 },
+            { symbol: "Lu", name: "Lutecio", color: "#00ab24", number: 71 },
+            { symbol: "Hf", name: "Hafnio", color: "#4dc2ff", number: 72 },
+            { symbol: "Ta", name: "Tantalio", color: "#4da6ff", number: 73 },
+            { symbol: "W", name: "Wolframio", color: "#2194d6", number: 74 },
+            { symbol: "Re", name: "Renio", color: "#267dab", number: 75 },
+            { symbol: "Os", name: "Osmio", color: "#266696", number: 76 },
+            { symbol: "Ir", name: "Iridio", color: "#175487", number: 77 },
+            { symbol: "Pt", name: "Platino", color: "#d0d0e0", number: 78 },
+            { symbol: "Au", name: "Oro", color: "#ffd123", number: 79 },
+            { symbol: "Hg", name: "Mercurio", color: "#b8b8d0", number: 80 },
+            { symbol: "Tl", name: "Talio", color: "#a6544d", number: 81 },
+            { symbol: "Pb", name: "Plomo", color: "#575961", number: 82 },
+            { symbol: "Bi", name: "Bismuto", color: "#9e4fb5", number: 83 },
+            { symbol: "Po", name: "Polonio", color: "#ab5c00", number: 84 },
+            { symbol: "At", name: "Astato", color: "#754f45", number: 85 },
+            { symbol: "Rn", name: "Radón", color: "#428296", number: 86 },
+            { symbol: "Fr", name: "Francio", color: "#420066", number: 87 },
+            { symbol: "Ra", name: "Radio", color: "#007d00", number: 88 },
+            { symbol: "Ac", name: "Actinio", color: "#70abfa", number: 89 },
+            { symbol: "Th", name: "Torio", color: "#00baff", number: 90 },
+            { symbol: "Pa", name: "Protactinio", color: "#00a1ff", number: 91 },
+            { symbol: "U", name: "Uranio", color: "#008fff", number: 92 },
+            { symbol: "Np", name: "Neptunio", color: "#0080ff", number: 93 },
+            { symbol: "Pu", name: "Plutonio", color: "#006bff", number: 94 },
+            { symbol: "Am", name: "Americio", color: "#545cf2", number: 95 },
+            { symbol: "Cm", name: "Curio", color: "#785ce3", number: 96 },
+            { symbol: "Bk", name: "Berkelio", color: "#8a4fe3", number: 97 },
+            { symbol: "Cf", name: "Californio", color: "#a136d4", number: 98 },
+            { symbol: "Es", name: "Einstenio", color: "#b31fd4", number: 99 },
+            { symbol: "Fm", name: "Fermio", color: "#b31fba", number: 100 },
+            { symbol: "Md", name: "Mendelevio", color: "#b30da6", number: 101 },
+            { symbol: "No", name: "Nobelio", color: "#bd0d87", number: 102 },
+            { symbol: "Lr", name: "Lawrencio", color: "#c70066", number: 103 },
+            { symbol: "Rf", name: "Rutherfordio", color: "#cc0059", number: 104 },
+            { symbol: "Db", name: "Dubnio", color: "#d1004f", number: 105 },
+            { symbol: "Sg", name: "Seaborgio", color: "#d40045", number: 106 },
+            { symbol: "Bh", name: "Bohrio", color: "#d7003a", number: 107 },
+            { symbol: "Hs", name: "Hassio", color: "#db002a", number: 108 },
+            { symbol: "Mt", name: "Meitnerio", color: "#e0001c", number: 109 },
+            { symbol: "Ds", name: "Darmstadtio", color: "#e6000a", number: 110 },
+            { symbol: "Rg", name: "Roentgenio", color: "#eb001a", number: 111 },
+            { symbol: "Cn", name: "Copernicio", color: "#f0002e", number: 112 },
+            { symbol: "Fl", name: "Flerovio", color: "#f5003e", number: 113 },
+            { symbol: "Lv", name: "Livermorio", color: "#fa004e", number: 114 },
+            { symbol: "Ts", name: "Tenesino", color: "#ff005e", number: 115 },
+            { symbol: "Og", name: "Oganesón", color: "#ff006e", number: 116 }
+        ];
+
+        // --- Cambios clave para la optimización ---
+        // 1. Evitar la búsqueda lineal (O(n^2)) mediante una cuadrícula de celdas.
+        // 2. Pre-calcular valores constantes para evitar operaciones repetitivas.
+        // 3. Refactorizar y simplificar bucles.
+
+        // Variables del DOM
+        const canvas = document.getElementById('canvas');
+        const m = canvas.getContext("2d");
+        const numParticlesSlider = document.getElementById('numParticlesSlider');
+        const numParticlesValue = document.getElementById('numParticlesValue');
+        const timeScaleSlider = document.getElementById('timeScaleSlider');
+        const timeScaleValue = document.getElementById('timeScaleValue');
+        const viscositySlider = document.getElementById('viscositySlider');
+        const viscosityValue = document.getElementById('viscosityValue');
+        const resetButton = document.getElementById('resetButton');
+        const wallRepelSlider = document.getElementById('wallRepelSlider');
+        const wallRepelValue = document.getElementById('wallRepelValue');
+        const wallStrengthSlider = document.getElementById('wallStrengthSlider');
+        const wallStrengthValue = document.getElementById('wallStrengthValue');
+        const radiusSlider = document.getElementById('radiusSlider');
+        const radiusValue = document.getElementById('radiusValue');
+        const numColorsSlider = document.getElementById('numColorsSlider');
+        const numColorsValue = document.getElementById('numColorsValue');
+        const interactionRadiusSlider = document.getElementById('interactionRadiusSlider');
+        const interactionRadiusValue = document.getElementById('interactionRadiusValue');
+
+        // Configuración de la simulación
+        const predefinedColors = ['green', 'red', 'orange', 'cyan', 'magenta', 'lavender', 'teal'];
+        const settings = {
+            seed: 91651088029,
+            atoms: { count: 10, radius: 1 }, // Cambiado a 10
+            numColors: 118,
+            time_scale: 0.1,
+            viscosity: 0.7,
+            wallRepel: 40,
+            wallStrength: 0.1,
+            interactionRadius: 80,
+        };
+        let atoms = [];
+        let rulesArray = [];
+        let radii2Array = [];
+        let colors = [];
+        let grid; // Cuadrícula de celdas para optimizar la búsqueda de vecinos
+        const cellSize = 100; // El tamaño de la celda debe ser >= radio de interacción
+
+        // Funciones de utilidad
+        function mulberry32() {
+            let t = settings.seed += 0x6D2B79F5;
+            t = Math.imul(t ^ t >>> 15, t | 1);
+            t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+            return ((t ^ t >>> 14) >>> 0) / 4294967296.;
+        }
+
+        function updateCanvasDimensions() {
+            // Canvas fijo a 600x600 (o el tamaño del atributo)
+            const newWidth = 600;
+            const newHeight = 600;
+            let resized = (canvas.width !== newWidth) || (canvas.height !== newHeight);
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+            createGrid();
+            if (resized && atoms.length > 0) {
+                const prevWidth = canvas._prevWidth || newWidth;
+                const prevHeight = canvas._prevHeight || newHeight;
+                for (const a of atoms) {
+                    a[0] = a[0] / prevWidth * newWidth;
+                    a[1] = a[1] / prevHeight * newHeight;
+                }
+                canvas._prevWidth = newWidth;
+                canvas._prevHeight = newHeight;
+            }
+        }
+        // Ajusta el tamaño del canvas dinámicamente para móviles
+        function updateCanvasDimensions() {
+            let newWidth = 600, newHeight = 600;
+            if (window.innerWidth < 700) {
+                newWidth = Math.max(120, Math.min(window.innerWidth * 0.98, 600));
+                newHeight = Math.max(120, Math.min(window.innerHeight * 0.6, 600));
+            }
+            const resized = (canvas.width !== newWidth) || (canvas.height !== newHeight);
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+            createGrid();
+            if (resized && atoms.length > 0) {
+                const prevWidth = canvas._prevWidth || newWidth;
+                const prevHeight = canvas._prevHeight || newHeight;
+                for (const a of atoms) {
+                    a[0] = a[0] / prevWidth * newWidth;
+                    a[1] = a[1] / prevHeight * newHeight;
+                }
+                canvas._prevWidth = newWidth;
+                canvas._prevHeight = newHeight;
+            }
+        }
+        window.addEventListener('resize', updateCanvasDimensions);
+
+        function createGrid() {
+            const numCols = Math.ceil(canvas.width / cellSize);
+            const numRows = Math.ceil(canvas.height / cellSize);
+            grid = new Array(numCols).fill(null).map(() => new Array(numRows).fill(null).map(() => []));
+        }
+
+        function addAtomToGrid(atom) {
+            const col = Math.floor(atom[0] / cellSize);
+            const row = Math.floor(atom[1] / cellSize);
+            if (grid[col] && grid[col][row]) {
+                grid[col][row].push(atom);
+            }
+        }
+        
+        function getNeighbors(atom) {
+            const neighbors = [];
+            const col = Math.floor(atom[0] / cellSize);
+            const row = Math.floor(atom[1] / cellSize);
+
+            for (let i = -1; i <= 1; i++) {
+                for (let j = -1; j <= 1; j++) {
+                    const neighborCol = col + i;
+                    const neighborRow = row + j;
+
+                    if (grid[neighborCol] && grid[neighborCol][neighborRow]) {
+                        neighbors.push(...grid[neighborCol][neighborRow]);
+                    }
+                }
+            }
+            return neighbors;
+        }
+
+        // Creación y reinicio de la simulación
+        function setNumberOfElements() {
+            colors = [];
+            // Usar los primeros N elementos según settings.numColors
+            for (let i = 0; i < settings.numColors; ++i) {
+                colors.push(periodicElements[i % periodicElements.length].color);
+            }
+        }
+
+        function randomRules() {
+            rulesArray = [];
+            radii2Array = [];
+            for (let i = 0; i < settings.numColors; i++) {
+                for (let j = 0; j < settings.numColors; j++) {
+                    // Obtén el número atómico de ambos elementos
+                    const atomicI = periodicElements[i % periodicElements.length].number || 1;
+                    const atomicJ = periodicElements[j % periodicElements.length].number || 1;
+                    // Normaliza a un rango útil (por ejemplo, -1 a 1)
+                    // Puedes ajustar la fórmula para el efecto deseado
+                    const maxAtomic = 118;
+                    // Ejemplo: atracción si la suma es par, repulsión si impar, y magnitud proporcional
+                    let base = ((atomicI + atomicJ) % 2 === 0 ? 1 : -1) * ((atomicI + atomicJ) / (2 * maxAtomic));
+                    // Añade un pequeño factor aleatorio para variedad
+                    base += (mulberry32() - 0.5) * 0.1;
+                    rulesArray.push(base);
+                }
+                const radius = settings.interactionRadius;
+                radii2Array.push(radius * radius);
+            }
+        }
+
+        // Define moléculas simples (puedes ampliar esta lista)
+        const molecules = [
+            { formula: "H2O", components: ["H", "H", "O"], color: "#4fc3f7" },
+            { formula: "CO2", components: ["C", "O", "O"], color: "#bdbdbd" },
+            { formula: "O2", components: ["O", "O"], color: "#90caf9" },
+            { formula: "N2", components: ["N", "N"], color: "#b3e5fc" },
+            { formula: "NH3", components: ["N", "H", "H", "H"], color: "#a7ffeb" },
+            { formula: "CH4", components: ["C", "H", "H", "H", "H"], color: "#ffe082" }
+        ];
+
+        // Elimina toda la lógica de moléculas, solo átomos
+        // Cada átomo: [x, y, vx, vy, c] donde c es el índice del elemento
+
+        function randomAtoms(number_of_atoms_per_element, clear_previous) {
+            if (clear_previous) atoms.length = 0;
+            const w = canvas.width > 0 ? canvas.width : window.innerWidth * 0.9;
+            const h = canvas.height > 0 ? canvas.height : window.innerHeight * 0.9;
+            for (let c = 0; c < settings.numColors; c++) {
+                for (let i = 0; i < number_of_atoms_per_element; i++) {
+                    atoms.push([
+                        mulberry32() * w,
+                        mulberry32() * h,
+                        0, 0,
+                        c // índice del elemento
+                    ]);
+                }
+            }
+        }
+
+        function setNumberOfElements() {
+            colors = [];
+            for (let i = 0; i < settings.numColors; ++i) {
+                colors.push(periodicElements[i % periodicElements.length].color);
+            }
+        }
+
+        function drawAtoms() {
+            m.textAlign = "center";
+            m.textBaseline = "middle";
+            for (const a of atoms) {
+                const elem = periodicElements[a[4] % periodicElements.length];
+                m.beginPath();
+                m.arc(a[0], a[1], settings.atoms.radius * 5, 0, Math.PI * 2);
+                m.fillStyle = elem.color;
+                m.globalAlpha = 0.7;
+                m.fill();
+                m.globalAlpha = 1.0;
+                m.fillStyle = "#222";
+                m.font = `bold ${Math.max(10, settings.atoms.radius * 6)}px Poppins, Arial, sans-serif`;
+                m.fillText(elem.symbol, a[0], a[1]);
+            }
+        }
+
+        // Bucle principal de la simulación
+        function applyRules() {
+            createGrid();
+            for (const a of atoms) {
+                addAtomToGrid(a);
+            }
+            for (let i = 0; i < atoms.length; i++) {
+                const a = atoms[i];
+                let fx = 0;
+                let fy = 0;
+                const idx = a[4] * settings.numColors;
+                const r2 = radii2Array[a[4]];
+                const neighbors = getNeighbors(a);
+
+                for (const b of neighbors) {
+                    if (a === b) continue;
+                    const g = rulesArray[idx + b[4]];
+                    const dx = a[0] - b[0];
+                    const dy = a[1] - b[1];
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < r2 && d2 > 0) {
+                        const d = Math.sqrt(d2);
+                        const F = g / d;
+                        fx += F * dx;
+                        fy += F * dy;
+                    }
+                }
+
+                // Repulsión de paredes configurable
+                if (settings.wallRepel > 0) {
+                    const d = settings.wallRepel;
+                    const strength = settings.wallStrength;
+                    if (a[0] < d) fx += (d - a[0]) * strength;
+                    if (a[0] > canvas.width - d) fx += (canvas.width - d - a[0]) * strength;
+                    if (a[1] < d) fy += (d - a[1]) * strength;
+                    if (a[1] > canvas.height - d) fy += (canvas.height - d - a[1]) * strength;
+                }
+
+                const vmix = (1. - settings.viscosity);
+                a[2] = a[2] * vmix + fx * settings.time_scale;
+                a[3] = a[3] * vmix + fy * settings.time_scale;
+            }
+            for (const a of atoms) {
+                a[0] += a[2];
+                a[1] += a[3];
+                if (a[0] < 0 || a[0] > canvas.width) a[2] *= -1;
+                if (a[1] < 0 || a[1] > canvas.height) a[3] *= -1;
+            }
+        }
+
+        // Llama a tryFormMolecules en cada ciclo
+        function update() {
+            updateCanvasDimensions();
+            m.fillStyle = '#000000';
+            m.fillRect(0, 0, canvas.width, canvas.height);
+
+            applyRules();
+            drawAtoms();
+
+            requestAnimationFrame(update);
+        }
+
+        // Manejo de eventos para los controles
+        numParticlesSlider.addEventListener('input', (e) => {
+            settings.atoms.count = parseInt(e.target.value);
+            numParticlesValue.textContent = settings.atoms.count;
+            randomAtoms(settings.atoms.count, true);
+        });
+
+        timeScaleSlider.addEventListener('input', (e) => {
+            settings.time_scale = parseFloat(e.target.value);
+            timeScaleValue.textContent = settings.time_scale;
+        });
+
+        viscositySlider.addEventListener('input', (e) => {
+            settings.viscosity = parseFloat(e.target.value);
+            viscosityValue.textContent = settings.viscosity;
+        });
+
+        resetButton.addEventListener('click', () => {
+            randomRules();
+            randomAtoms(settings.atoms.count, true);
+        });
+
+        // Sliders y eventos para nuevos parámetros
+        wallRepelSlider.addEventListener('input', (e) => {
+            settings.wallRepel = parseFloat(e.target.value);
+            wallRepelValue.textContent = settings.wallRepel;
+        });
+        wallStrengthSlider.addEventListener('input', (e) => {
+            settings.wallStrength = parseFloat(e.target.value);
+            wallStrengthValue.textContent = settings.wallStrength;
+        });
+        radiusSlider.addEventListener('input', (e) => {
+            settings.atoms.radius = parseFloat(e.target.value);
+            radiusValue.textContent = settings.atoms.radius;
+        });
+        numColorsSlider.addEventListener('input', (e) => {
+            settings.numColors = parseInt(e.target.value);
+            numColorsValue.textContent = settings.numColors;
+            setNumberOfElements();
+            randomRules();
+            randomAtoms(settings.atoms.count, true);
+        });
+        interactionRadiusSlider.addEventListener('input', (e) => {
+            settings.interactionRadius = parseFloat(e.target.value);
+            interactionRadiusValue.textContent = settings.interactionRadius;
+            randomRules();
+        });
+
+        // Inicializar valores de los sliders en la UI
+        wallRepelValue.textContent = settings.wallRepel;
+        wallStrengthValue.textContent = settings.wallStrength;
+        radiusValue.textContent = settings.atoms.radius;
+        numColorsValue.textContent = settings.numColors;
+        interactionRadiusValue.textContent = settings.interactionRadius;
+
+        // Asegúrate de que la función startSimulation esté definida antes de llamarla
+        function startSimulation() {
+            setNumberOfElements();
+            randomRules();
+            randomAtoms(settings.atoms.count, true);
+        }
+
+        // Inicio de la simulación
+        startSimulation();
+        update();
+
+        // DEDICATORIA:
+        // Si algún día lees este código, hijo, quiero que sepas que este pequeño universo lo hice pensando en ti.
+        // Siempre estarás en mi corazón. — Papá
+    </script>
+</body>
+</html>
